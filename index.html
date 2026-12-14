@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>QA de eventos Wingify</title>
+
+<!-- ====================================================================
+     1. SMART CODE DE WINGIFY
+     Pega aquí el smart code de la cuenta (Wingify > Instalación). Déjalo en el <head>,
+     lo más arriba posible. Mientras este bloque esté vacío, la página funciona
+     pero mostrará "Wingify no cargado".
+     ==================================================================== -->
+
+<!-- PEGAR AQUÍ EL SMART CODE -->
+
+<!-- ==================================================================== -->
+
+<style>
+  :root { --naranja:#fbb040; --azul:#1a3760; --gris:#f4f5f7; --ok:#1d7a3a; --ko:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:#1b1b1b; background:var(--gris); }
+  header { background:var(--azul); color:#fff; padding:18px 24px; border-bottom:4px solid var(--naranja); }
+  header h1 { margin:0; font-size:20px; }
+  header p { margin:4px 0 0; opacity:.85; font-size:13px; }
+  main { max-width:960px; margin:0 auto; padding:20px 24px 48px; display:grid; gap:18px; }
+  section { background:#fff; border-radius:10px; padding:18px 20px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  h2 { margin:0 0 12px; font-size:16px; color:var(--azul); }
+  .aviso { background:#fff6e5; border-left:4px solid var(--naranja); padding:10px 14px; border-radius:6px; font-size:13px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td { padding:6px 8px; border-bottom:1px solid #eee; vertical-align:top; }
+  td:first-child { width:46%; color:#555; }
+  .ok { color:var(--ok); font-weight:600; } .ko { color:var(--ko); font-weight:600; } .nd { color:#888; }
+  .fila { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  select, input[type=text] { padding:8px 10px; border:1px solid #c9ccd2; border-radius:6px; font:inherit; min-width:0; }
+  input[type=text] { flex:1 1 260px; }
+  button { padding:8px 14px; border:0; border-radius:6px; background:var(--azul); color:#fff; font:inherit; cursor:pointer; }
+  button:hover { filter:brightness(1.15); }
+  button.sec { background:#e3e6ea; color:#1b1b1b; }
+  button.nar { background:var(--naranja); color:#1b1b1b; font-weight:600; }
+  #log { background:#10151c; color:#d7e2ee; border-radius:8px; padding:12px; font:12.5px/1.6 ui-monospace, Consolas, monospace; min-height:140px; max-height:340px; overflow:auto; white-space:pre-wrap; }
+  .t { color:#7f93a8; } .via { color:var(--naranja); }
+  small { color:#666; }
+  code { background:#eef0f3; padding:1px 5px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>QA de eventos Wingify</h1>
+  <p>Página de pruebas para ver cómo se envían los eventos personalizados con <code>Wingify.event</code> y con <code>ABTastyClickTracking</code>.</p>
+</header>
+
+<main>
+
+  <section>
+    <div class="aviso">
+      Cada botón de abajo envía un evento <b>real</b> a la cuenta cuyo smart code pegues arriba.
+      Para no contaminar datos, usa nombres de prueba propios (por ejemplo <code>qaTestWingify</code>)
+      salvo que quieras comprobar a propósito un evento existente.
+    </div>
+  </section>
+
+  <section>
+    <h2>1. Estado de la página</h2>
+    <table id="estado"><tbody></tbody></table>
+    <div class="fila" style="margin-top:12px">
+      <button class="sec" id="btn-refrescar">Refrescar estado</button>
+      <small>Se actualiza solo durante los primeros segundos mientras carga el smart code.</small>
+    </div>
+  </section>
+
+  <section>
+    <h2>2. Enviar un evento</h2>
+    <div class="fila">
+      <select id="preset" aria-label="Evento de ejemplo">
+        <option value="">— elegir un evento de ejemplo —</option>
+        <option value="cru2PlpListado">cru2PlpListado (creado en Wingify)</option>
+        <option value="CRU - 2 - PLP - Listado">CRU - 2 - PLP - Listado (nombre visible)</option>
+        <option value="FORM__Lead">FORM__Lead (migrado, nombre de API)</option>
+        <option value="FORM - Lead">FORM - Lead (migrado, nombre visible)</option>
+        <option value="qaTestWingify">qaTestWingify (evento de prueba)</option>
+      </select>
+      <input type="text" id="nombre" placeholder="…o escribe el nombre exacto del evento" autocomplete="off">
+    </div>
+    <div class="fila">
+      <button class="nar" id="btn-wingify">Wingify.event(nombre)</button>
+      <button id="btn-abtasty">ABTastyClickTracking(nombre)</button>
+      <button class="sec" id="btn-ambos">Enviar con las dos (para comparar)</button>
+    </div>
+    <small>Los dos botones llaman a la función tal cual, sin transformar el nombre. Lo que se ve en cada panel de QA y en Network dirá si el nombre se reconoce.</small>
+  </section>
+
+  <section>
+    <h2>3. Registro de esta página</h2>
+    <div id="log" role="log" aria-live="polite"></div>
+    <div class="fila" style="margin-top:10px">
+      <button class="sec" id="btn-limpiar">Limpiar registro</button>
+      <button class="sec" id="btn-copiar">Copiar registro</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. Cómo comprobar el resultado</h2>
+    <ol>
+      <li>Abre esta página con el QA Assistant de Wingify (<code>?wingify_qa_assistant=true</code>) y, en otra pestaña, con el de AB Tasty (<code>?abtasty_qa_assistant=true</code>).</li>
+      <li>En DevTools &gt; Network deja el tipo en <b>Todo</b> (no solo Fetch/XHR) y busca el nombre del evento con la lupa, que mira también dentro del contenido de las peticiones.</li>
+      <li>Anota, para cada llamada, si aparece en cada panel, con qué nombre y si en Network hay una petición.</li>
+    </ol>
+    <small>El registro de arriba solo demuestra que la función se llamó desde esta página. No demuestra que el evento llegue a la plataforma.</small>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+  var logEl = $('log');
+
+  // ---- Registro -----------------------------------------------------
+  function hora() {
+    var d = new Date();
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return String(n).padStart(2, '0'); }).join(':');
+  }
+  function log(msg, via) {
+    var linea = document.createElement('div');
+    var t = document.createElement('span'); t.className = 't'; t.textContent = hora() + '  ';
+    linea.appendChild(t);
+    if (via) { var v = document.createElement('span'); v.className = 'via'; v.textContent = via + '  '; linea.appendChild(v); }
+    linea.appendChild(document.createTextNode(msg));
+    logEl.appendChild(linea);
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // ---- Estado -------------------------------------------------------
+  function celda(ok, textoOk, textoKo) {
+    var s = document.createElement('span');
+    s.className = ok === null ? 'nd' : (ok ? 'ok' : 'ko');
+    s.textContent = ok === null ? 'sin datos' : (ok ? textoOk : textoKo);
+    return s;
+  }
+  function inferDominio() {
+    try { return window.Wingify && Wingify._ && Wingify._.inferDomain ? Wingify._.inferDomain() : null; }
+    catch (e) { return null; }
+  }
+  function pintarEstado() {
+    var filas = [
+      ['Dirección de la página', document.createTextNode(location.hostname + location.pathname)],
+      ['Dominio que infiere Wingify', (function () { var d = inferDominio(); return d ? document.createTextNode(d) : celda(null); })()],
+      ['Objeto Wingify cargado', celda(!!window.Wingify, 'sí', 'no')],
+      ['Wingify.event es una función', celda(!!window.Wingify && typeof window.Wingify.event === 'function', 'sí', 'no (se creará al enviar)')],
+      ['ABTastyClickTracking es una función', celda(typeof window.ABTastyClickTracking === 'function', 'sí', 'no')],
+      ['Identificador de cuenta (_vwo_acc_id)', window._vwo_acc_id ? document.createTextNode(String(window._vwo_acc_id)) : celda(null)],
+      ['Preview/QA de Wingify en la URL', celda(/(?:wingify|abtasty)_qa_assistant=true/.test(location.search), 'sí', 'no')]
+    ];
+    var tbody = document.querySelector('#estado tbody');
+    tbody.textContent = '';
+    filas.forEach(function (f) {
+      var tr = document.createElement('tr');
+      var a = document.createElement('td'); a.textContent = f[0];
+      var b = document.createElement('td'); b.appendChild(f[1]);
+      tr.appendChild(a); tr.appendChild(b); tbody.appendChild(tr);
+    });
+  }
+
+  // ---- Envío --------------------------------------------------------
+  function nombreActual() {
+    var n = $('nombre').value.trim();
+    if (!n) { log('Escribe o elige el nombre de un evento antes de enviarlo.'); return null; }
+    return n;
+  }
+
+  // Snippet oficial de Wingify (Data Platform > Eventos > API), con su comprobación previa.
+  function enviarWingify(nombre) {
+    try {
+      window.Wingify = window.Wingify || [];
+      Wingify.event = Wingify.event || function () { Wingify.push(["event"].concat([].slice.call(arguments))); };
+      Wingify.event(nombre);
+      log('Llamada realizada: Wingify.event("' + nombre + '")', 'Wingify');
+    } catch (e) {
+      log('Error al llamar a Wingify.event: ' + e.message, 'Wingify');
+    }
+  }
+  function enviarAbtasty(nombre) {
+    if (typeof window.ABTastyClickTracking !== 'function') {
+      log('ABTastyClickTracking no existe en esta página (el smart code no la ha definido).', 'ABTasty');
+      return;
+    }
+    try {
+      window.ABTastyClickTracking(nombre);
+      log('Llamada realizada: ABTastyClickTracking("' + nombre + '")', 'ABTasty');
+    } catch (e) {
+      log('Error al llamar a ABTastyClickTracking: ' + e.message, 'ABTasty');
+    }
+  }
+
+  $('preset').addEventListener('change', function () { if (this.value) $('nombre').value = this.value; });
+  $('btn-wingify').addEventListener('click', function () { var n = nombreActual(); if (n) enviarWingify(n); });
+  $('btn-abtasty').addEventListener('click', function () { var n = nombreActual(); if (n) enviarAbtasty(n); });
+  $('btn-ambos').addEventListener('click', function () {
+    var n = nombreActual(); if (!n) return;
+    enviarWingify(n); enviarAbtasty(n);
+  });
+  $('btn-refrescar').addEventListener('click', pintarEstado);
+  $('btn-limpiar').addEventListener('click', function () { logEl.textContent = ''; });
+  $('btn-copiar').addEventListener('click', function () {
+    var texto = logEl.innerText;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(function () { log('Registro copiado al portapapeles.'); },
+        function () { log('No se pudo copiar. Selecciona el texto a mano.'); });
+    } else { log('Este navegador no permite copiar desde la página. Selecciona el texto a mano.'); }
+  });
+
+  // ---- Arranque -----------------------------------------------------
+  pintarEstado();
+  log('Página cargada. Si el estado dice que Wingify no está cargado, pega el smart code en el <head>.');
+  var intentos = 0;
+  var iv = setInterval(function () { pintarEstado(); if (++intentos >= 10) clearInterval(iv); }, 1000);
+})();
+</script>
+</body>
+</html>
